@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Search, MapPin, Loader2 } from 'lucide-react';
 import { searchCities } from '../services/api';
 import { useWeather } from '../context/WeatherContext';
+import { useDebounce } from '../utils/useDebounce';
 
 export const SearchBar = () => {
     const [query, setQuery] = useState('');
@@ -11,30 +12,43 @@ export const SearchBar = () => {
     const wrapperRef = useRef(null);
 
     const { handleSearchSelect, fetchCurrentLocation } = useWeather();
+    const debouncedQuery = useDebounce(query, 300);
 
+    // Fetch search results whenever debounced query changes
     useEffect(() => {
-        const fetchResults = async () => {
-            if (query.length < 2) {
-                setResults([]);
-                return;
-            }
+        if (debouncedQuery.trim().length < 2) {
+            setResults([]);
+            return;
+        }
+
+        const controller = new AbortController();
+        let cancelled = false;
+
+        // Run fetch in next microtask to avoid synchronous setState inside effect
+        queueMicrotask(async () => {
+            if (cancelled) return;
             setIsSearching(true);
             try {
-                const data = await searchCities(query);
-                setResults(data);
+                const data = await searchCities(debouncedQuery.trim(), controller.signal);
+                if (!cancelled) {
+                    setResults(data);
+                }
             } catch (error) {
-                console.error(error);
+                if (!cancelled) {
+                    console.error("Error fetching city data:", error);
+                }
             } finally {
-                setIsSearching(false);
+                if (!cancelled) {
+                    setIsSearching(false);
+                }
             }
+        });
+
+        return () => {
+            cancelled = true;
+            controller.abort();
         };
-
-        const debounceFn = setTimeout(() => {
-            fetchResults();
-        }, 500);
-
-        return () => clearTimeout(debounceFn);
-    }, [query]);
+    }, [debouncedQuery]);
 
     useEffect(() => {
         function handleClickOutside(event) {
@@ -49,6 +63,7 @@ export const SearchBar = () => {
     const onSelectCity = (city) => {
         handleSearchSelect(city);
         setQuery('');
+        setResults([]);
         setIsOpen(false);
     };
 
@@ -60,8 +75,12 @@ export const SearchBar = () => {
                     type="text"
                     value={query}
                     onChange={(e) => {
-                        setQuery(e.target.value);
+                        const val = e.target.value;
+                        setQuery(val);
                         setIsOpen(true);
+                        if (val.trim().length < 2) {
+                            setResults([]);
+                        }
                     }}
                     onFocus={() => setIsOpen(true)}
                     placeholder="Search for cities..."

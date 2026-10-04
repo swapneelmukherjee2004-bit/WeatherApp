@@ -30,7 +30,7 @@ export const fetchWeather = async (lat, lon, units = {}) => {
     }
 };
 
-export const searchCities = async (query) => {
+export const searchCities = async (query, signal) => {
     if (!query) return [];
     try {
         const response = await axios.get(GEOCODING_API_URL, {
@@ -40,9 +40,13 @@ export const searchCities = async (query) => {
                 language: 'en',
                 format: 'json',
             },
+            signal,
         });
         return response.data.results || [];
     } catch (error) {
+        if (axios.isCancel(error)) {
+            return [];
+        }
         console.error("Error fetching city data:", error);
         throw error;
     }
