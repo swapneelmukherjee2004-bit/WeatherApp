@@ -2,7 +2,7 @@ import { useWeather } from '../context/WeatherContext';
 import { Droplets, Wind, Sun, Thermometer, Eye, Cloud } from 'lucide-react';
 
 export const WeatherDetails = () => {
-    const { weatherData, loading } = useWeather();
+    const { weatherData, loading, units } = useWeather();
 
     if (loading || !weatherData) {
         return (
@@ -30,7 +30,7 @@ export const WeatherDetails = () => {
         },
         {
             label: 'Wind',
-            value: `${current.wind_speed_10m} km/h`,
+            value: `${current.wind_speed_10m} ${units.wind === 'mph' ? 'mph' : 'km/h'}`,
             icon: Wind,
         },
         {

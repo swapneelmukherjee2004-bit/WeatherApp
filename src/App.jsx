@@ -1,19 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useWeather } from './context/WeatherContext';
 import { useAuth } from './context/AuthContext';
-import { getWeatherInfo } from './utils/weatherCodes';
 import { SearchBar } from './components/SearchBar';
 import { CurrentWeather } from './components/CurrentWeather';
 import { HourlyForecast } from './components/HourlyForecast';
 import { DailyForecast } from './components/DailyForecast';
 import { WeatherDetails } from './components/WeatherDetails';
 import { LoginScreen } from './components/LoginScreen';
-import { Loader2, LogOut } from 'lucide-react';
+import { Loader2, LogOut, X } from 'lucide-react';
 import './index.css';
 import './App.css';
 
 function App() {
-  const { weatherData, loading, error, themeMode, toggleTheme } = useWeather();
+  const { weatherData, loading, error, themeMode, toggleTheme, units, savedLocations, prefsMessage, updateUnits, loadWeather, removeSavedLocation } = useWeather();
   const { currentUser, logout } = useAuth();
 
   useEffect(() => {
@@ -98,6 +97,47 @@ function App() {
 
         {/* Search Bar centered */}
         <SearchBar />
+
+        {/* Unit toggles */}
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button
+            onClick={() => updateUnits({ temperature: units.temperature === 'celsius' ? 'fahrenheit' : 'celsius' })}
+            className="glass-pill"
+            style={{ cursor: 'pointer', border: 'none' }}
+          >
+            {units.temperature === 'celsius' ? '°C → °F' : '°F → °C'}
+          </button>
+          <button
+            onClick={() => updateUnits({ wind: units.wind === 'kmh' ? 'mph' : 'kmh' })}
+            className="glass-pill"
+            style={{ cursor: 'pointer', border: 'none' }}
+          >
+            {units.wind === 'kmh' ? 'km/h → mph' : 'mph → km/h'}
+          </button>
+        </div>
+
+        {/* Saved locations */}
+        {savedLocations.length > 0 && (
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {savedLocations.map(loc => (
+              <div key={`${loc.latitude}-${loc.longitude}`} className="glass-pill" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <button
+                  onClick={() => loadWeather(loc.latitude, loc.longitude, loc.name, loc.country)}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}
+                >
+                  {loc.name}
+                </button>
+                <button
+                  onClick={() => removeSavedLocation(loc)}
+                  title="Remove"
+                  style={{ background: 'transparent', border: 'none', color: 'var(--color-primary)', cursor: 'pointer', opacity: 0.6, display: 'flex', padding: 0 }}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </header>
 
       {/* Main Grid */}
@@ -128,6 +168,13 @@ function App() {
           <DailyForecast />
         </div>
       </main>
+
+      {/* Preferences save-failure toast */}
+      {prefsMessage && (
+        <div className="glass-pill" style={{ position: 'fixed', bottom: '1.5rem', left: '50%', transform: 'translateX(-50%)', zIndex: 100, color: '#fca5a5' }}>
+          {prefsMessage}
+        </div>
+      )}
 
       <footer style={{ textAlign: 'center', padding: '2rem 0', opacity: 0.6, fontSize: '0.875rem' }}>
         <p>Weather data provided by Open-Meteo API</p>

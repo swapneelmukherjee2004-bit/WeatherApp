@@ -1,9 +1,9 @@
 import { useWeather } from '../context/WeatherContext';
-import { getWeatherInfo, formatTime } from '../utils/weatherCodes';
-import { MapPin, Calendar } from 'lucide-react';
+import { getWeatherInfo } from '../utils/weatherCodes';
+import { MapPin, Calendar, Bookmark, BookmarkCheck } from 'lucide-react';
 
 export const CurrentWeather = () => {
-    const { weatherData, location, loading } = useWeather();
+    const { weatherData, location, loading, savedLocations, addSavedLocation, removeSavedLocation } = useWeather();
 
     if (loading || !weatherData) {
         return (
@@ -53,9 +53,26 @@ export const CurrentWeather = () => {
                 {weatherInfo.label}
             </p>
 
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginTop: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginTop: '1rem', flexWrap: 'wrap' }}>
                 <span className="glass-pill">H: {Math.round(today.temperature_2m_max[0])}°</span>
                 <span className="glass-pill">L: {Math.round(today.temperature_2m_min[0])}°</span>
+                {/* Save / unsave current location */}
+                {(() => {
+                    const isSaved = savedLocations.some(
+                        s => s.latitude === location.lat && s.longitude === location.lon
+                    );
+                    const locPayload = { name: location.name, country: location.country, latitude: location.lat, longitude: location.lon };
+                    return (
+                        <button
+                            onClick={() => isSaved ? removeSavedLocation(locPayload) : addSavedLocation(locPayload)}
+                            className="glass-pill"
+                            style={{ cursor: 'pointer', border: 'none', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                            {isSaved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+                            {isSaved ? 'Saved' : 'Save'}
+                        </button>
+                    );
+                })()}
             </div>
         </section>
     );

@@ -1,5 +1,8 @@
-import { createContext, useState, useEffect, useContext } from 'react';
-import { fetchWeather, searchCities } from '../services/api';
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useState, useEffect, useContext, useRef } from 'react';
+import { fetchWeather } from '../services/api';
+import { useAuth } from './AuthContext';
+import { getPreferences, savePreferences } from '../services/preferencesService';
 
 const WeatherContext = createContext();
 
@@ -23,26 +26,72 @@ export const WeatherProvider = ({ children }) => {
         country: "United States"
     });
 
+    // Saved locations and measurement units
+    const [savedLocations, setSavedLocations] = useState([]);
+    const [units, setUnits] = useState({ temperature: 'celsius', wind: 'kmh' });
+    const [prefsMessage, setPrefsMessage] = useState(''); // toast on save failure
+    const prefsLoaded = useRef(false); // skip saving until Firestore prefs are loaded
+
+    const { currentUser } = useAuth();
+
+    // Load preferences from Firestore when user logs in
+    useEffect(() => {
+        if (!currentUser) {
+            // User logged out — reset to defaults
+            setSavedLocations([]);
+            setUnits({ temperature: 'celsius', wind: 'kmh' });
+            prefsLoaded.current = false;
+            return;
+        }
+        let cancelled = false;
+        (async () => {
+            try {
+                const prefs = await getPreferences(currentUser.uid);
+                if (cancelled) return;
+                setSavedLocations(prefs.savedLocations);
+                setUnits(prefs.units);
+            } catch (e) {
+                console.error('Failed to load preferences', e);
+            } finally {
+                if (!cancelled) prefsLoaded.current = true;
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [currentUser]);
+
+    // Save preferences to Firestore when they change
+    useEffect(() => {
+        // Don't save until initial load from Firestore is done
+        if (!currentUser || !prefsLoaded.current) return;
+        savePreferences(currentUser.uid, { savedLocations, units }).catch((e) => {
+            console.error('Failed to save preferences', e);
+            setPrefsMessage('Could not save preferences.');
+            setTimeout(() => setPrefsMessage(''), 3000);
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [savedLocations, units]);
+
     const loadWeather = async (lat, lon, locName, country) => {
         setLoading(true);
         setError(null);
         try {
-            const data = await fetchWeather(lat, lon);
+            const data = await fetchWeather(lat, lon, units);
             setWeatherData(data);
             if (locName) {
                 setLocation({ name: locName, lat, lon, country });
             }
-        } catch (err) {
+        } catch {
             setError("Failed to fetch weather data. Please try again.");
         } finally {
             setLoading(false);
         }
     };
 
-    // Initial load
+    // Fetch weather on mount and re-fetch when units change
     useEffect(() => {
         loadWeather(location.lat, location.lon, location.name, location.country);
-    }, []); // Run once on mount, then updates are triggered manually
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [units]);
 
     const fetchCurrentLocation = () => {
         if (!navigator.geolocation) {
@@ -69,6 +118,34 @@ export const WeatherProvider = ({ children }) => {
         loadWeather(city.latitude, city.longitude, city.name, city.country);
     };
 
+    // Add a location to saved list
+    const addSavedLocation = (loc) => {
+        setSavedLocations(prev => {
+            const exists = prev.some(
+                s => s.latitude === loc.latitude && s.longitude === loc.longitude
+            );
+            if (exists) return prev;
+            return [...prev, {
+                name: loc.name,
+                country: loc.country,
+                latitude: loc.latitude,
+                longitude: loc.longitude
+            }];
+        });
+    };
+
+    // Remove a location from saved list
+    const removeSavedLocation = (loc) => {
+        setSavedLocations(prev =>
+            prev.filter(s => !(s.latitude === loc.latitude && s.longitude === loc.longitude))
+        );
+    };
+
+    // Update measurement units (merge partial update)
+    const updateUnits = (newUnits) => {
+        setUnits(prev => ({ ...prev, ...newUnits }));
+    };
+
     const toggleTheme = () => {
         setThemeMode(prev => prev === 'dark' ? 'light' : 'dark');
     };
@@ -79,10 +156,16 @@ export const WeatherProvider = ({ children }) => {
         error,
         location,
         themeMode,
+        units,
+        savedLocations,
+        prefsMessage,
         toggleTheme,
         loadWeather,
         fetchCurrentLocation,
-        handleSearchSelect
+        handleSearchSelect,
+        addSavedLocation,
+        removeSavedLocation,
+        updateUnits,
     };
 
     return (
