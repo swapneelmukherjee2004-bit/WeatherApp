@@ -1,9 +1,17 @@
 import axios from 'axios';
+import { getCacheKey, getCachedForecast, setCachedForecast } from '../utils/forecastCache';
 
 const WEATHER_API_URL = 'https://api.open-meteo.com/v1/forecast';
 const GEOCODING_API_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 
 export const fetchWeather = async (lat, lon, units = {}) => {
+    // Return cached forecast if available and unexpired
+    const cacheKey = getCacheKey(lat, lon, units);
+    const cachedData = getCachedForecast(cacheKey);
+    if (cachedData) {
+        return cachedData;
+    }
+
     try {
         const params = {
             latitude: lat,
@@ -23,6 +31,7 @@ export const fetchWeather = async (lat, lon, units = {}) => {
         }
 
         const response = await axios.get(WEATHER_API_URL, { params });
+        setCachedForecast(cacheKey, response.data);
         return response.data;
     } catch (error) {
         console.error("Error fetching weather data:", error);
