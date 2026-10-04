@@ -35,22 +35,20 @@ export const DailyForecast = () => {
                             display: 'grid',
                             gridTemplateColumns: 'minmax(60px, 1fr) auto 1fr',
                             alignItems: 'center',
-                            gap: '1rem',
+                            gap: '0.75rem',
                             padding: '0.5rem 0',
                             borderBottom: index !== daily.time.length - 1 ? '1px solid var(--glass-bg-border)' : 'none'
                         }}>
                             <span style={{ fontWeight: index === 0 ? 600 : 400 }}>{displayDate}</span>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '80px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', justifyContent: 'center' }}>
                                 <Icon size={20} />
                                 {rainSum > 0 && <span style={{ fontSize: '0.75rem', color: '#60a5fa' }}>{(rainSum).toFixed(1)}mm</span>}
                             </div>
 
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '1rem' }}>
-                                <span style={{ opacity: 0.7, width: '30px', textAlign: 'right' }}>{minTemp}°</span>
-                                {/* Temp bar visual representation could go here */}
-                                <div style={{ width: '60px', height: '6px', background: 'var(--glass-bg-border)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
-                                    {/* A simple mock bar to show range */}
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                                <span style={{ opacity: 0.7, width: '28px', textAlign: 'right' }}>{minTemp}°</span>
+                                <div style={{ width: '50px', height: '6px', background: 'var(--glass-bg-border)', borderRadius: 'var(--radius-full)', overflow: 'hidden', flexShrink: 0 }}>
                                     <div style={{
                                         width: `${Math.min(100, (maxTemp - minTemp) * 10)}%`,
                                         marginLeft: `${Math.max(0, (minTemp + 10) * 2)}%`,
@@ -59,7 +57,7 @@ export const DailyForecast = () => {
                                         borderRadius: 'var(--radius-full)'
                                     }}></div>
                                 </div>
-                                <span style={{ fontWeight: 500, width: '30px', textAlign: 'right' }}>{maxTemp}°</span>
+                                <span style={{ fontWeight: 500, width: '28px', textAlign: 'right' }}>{maxTemp}°</span>
                             </div>
                         </div>
                     );

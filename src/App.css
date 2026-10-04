@@ -16,6 +16,12 @@
   gap: 1.5rem;
 }
 
+@media (max-width: 480px) {
+  .app-container {
+    padding: 1.5rem 0.75rem;
+  }
+}
+
 @media (min-width: 768px) {
   .app-container {
     padding: 3rem 2rem;

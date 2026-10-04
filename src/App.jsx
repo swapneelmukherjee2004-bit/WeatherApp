@@ -159,7 +159,7 @@ function App() {
           <CurrentWeather />
 
           {/* Middle section: Hourly and Details */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '2rem' }}>
             <HourlyForecast />
             <WeatherDetails />
           </div>
